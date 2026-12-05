@@ -1,31 +1,17 @@
-export type ArticleType = 'research' | 'news';
+/** factsheet: AgriLife Extension full-text fact sheet. news: AgriLife Today story.
+ *  publication: Extension catalog entry (description only). research: OAKTrust record. */
+export type ArticleType = 'factsheet' | 'news' | 'publication' | 'research';
 export type AccessType = 'open' | 'summary-only';
-export type ReviewStatus = 'ai_draft' | 'reviewed';
+/** source: original AgriLife text, no AI summary yet. ai_draft: AI summary not yet
+ *  checked by a specialist. reviewed: summary approved by a named specialist. */
+export type ReviewStatus = 'source' | 'ai_draft' | 'reviewed';
 
-export interface TechniqueStep {
-  step_number: number;
-  title: string;
-  description: string;
-  caution?: string;
-  image_url?: string;
-}
-
-export interface GlossaryTerm {
-  term: string;
-  definition: string;
-  source: 'article' | 'general';
-}
-
-export interface WeatherGuidance {
-  rule: string;
-  trigger_description: string;
-  applicable_conditions: {
-    temp_min_f?: number;
-    temp_max_f?: number;
-    wind_max_mph?: number;
-    rain_min_inches?: number;
-    rain_window_hours?: number;
-  };
+export interface PlainSummary {
+  takeaway: string;
+  what_they_studied: string;
+  what_found: string;
+  what_it_means: string;
+  things_to_watch: string;
 }
 
 export interface Article {
@@ -33,37 +19,38 @@ export interface Article {
   type: ArticleType;
   title: string;
   authors: string;
+  /** ISO date (YYYY-MM-DD) or a bare year for older OAKTrust records. */
   date: string;
-  source_repository: 'OAKTrust' | 'AgriLife Extension' | 'AgriLife Today' | string;
+  source_repository: string;
   source_url: string;
+  pdf_url?: string;
+  catalog_url?: string;
+  price?: string;
+  rights?: string;
   access: AccessType;
+  /** Language the source was written in. */
+  language: 'en' | 'es';
+  /** Short description from the source itself (not AI). */
+  description: string;
   crops: string[];
-  topics: ('drought' | 'irrigation' | 'pests' | 'soil health' | 'planting' | 'livestock' | 'weather' | string)[];
+  topics: string[];
   texas_regions: string[];
   full_text: string;
   has_technique: boolean;
   review_status: ReviewStatus;
   reviewer_name?: string;
+  image_key?: string;
   image_url?: string;
-  takeaway: string;
-  spanish_takeaway: string;
-  plain_summary: {
-    what_they_studied: string;
-    what_found: string;
-    what_it_means: string;
-    things_to_watch: string;
-  };
-  spanish_plain_summary: {
-    what_they_studied: string;
-    what_found: string;
-    what_it_means: string;
-    things_to_watch: string;
-  };
-  technical_summary: string;
-  weather_guidance?: WeatherGuidance;
-  suggested_questions: string[];
-  technique_steps?: TechniqueStep[];
-  glossary_terms: GlossaryTerm[];
+  /** Small version of image_url for library cards. */
+  thumb_url?: string;
+  /** AI-generated (or reviewer-approved) plain-language summaries, per language. */
+  summaries?: Partial<Record<'en' | 'es', PlainSummary>>;
+}
+
+export interface LibraryFile {
+  generated_at: string;
+  counts: Record<string, number>;
+  articles: Article[];
 }
 
 export interface TexasCounty {
@@ -72,19 +59,7 @@ export interface TexasCounty {
   lat: number;
   lon: number;
   extensionOfficeUrl: string;
-  primaryCrops: string[];
-}
-
-export interface FarmerFeedback {
-  id: string;
-  articleId: string;
-  articleTitle: string;
-  helpful: boolean | null;
-  triedOnFarm: boolean;
-  note?: string;
-  county: string;
-  crop: string;
-  timestamp: string;
+  fips?: string;
 }
 
 export interface MyFarmSettings {

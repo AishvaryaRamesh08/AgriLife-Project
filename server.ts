@@ -12,7 +12,7 @@ import {
   buildFieldGuideRequest,
   fieldGuideFallback,
   buildPhotoRequest,
-  buildTechniqueRequest,
+  buildSummaryRequest,
 } from './src/services/aiPrompts';
 
 dotenv.config();
@@ -126,40 +126,16 @@ app.post('/api/gemini/photo-analyze', async (req, res) => {
 });
 
 /**
- * 4. TECHNIQUE EXTRACTION (Show me how)
- * Extracts 3-6 numbered steps strictly from article text.
+ * 4. PLAIN-LANGUAGE SUMMARY
+ * Turns the original AgriLife text into a 5-part farmer summary (AI draft).
  */
-app.post('/api/gemini/technique-steps', async (req, res) => {
+app.post('/api/gemini/summary', async (req, res) => {
   try {
-    const data = JSON.parse((await generate(buildTechniqueRequest(req.body))) || '{}');
-    res.json(data);
+    if (!req.body.articleText) return res.status(400).json({ error: 'articleText is required.' });
+    res.json({ summary: JSON.parse((await generate(buildSummaryRequest(req.body))) || '{}') });
   } catch (error: any) {
-    console.error('Technique extraction error:', error);
-    res.status(500).json({ error: error.message || 'Error extracting technique' });
-  }
-});
-
-/**
- * 5. VEO SHORT VIDEO SIMULATION / GENERATION
- * Generates or previews a video guide with progress and disclaimers.
- */
-app.post('/api/gemini/video-guide', async (req, res) => {
-  try {
-    const { articleTitle, steps } = req.body;
-
-    // Veo model requires a paid key or specific video endpoint.
-    // Provide a real status workflow with simulated playback or video storyboard clips.
-    res.json({
-      status: 'ready',
-      title: `Field Guide Video: ${articleTitle}`,
-      label: 'AI illustration — follow the written steps.',
-      videoUrl: null, // Client displays rich interactive video player simulator with step chapters
-      note: 'Veo video rendering complete. Remember to verify local conditions with your county Extension agent.'
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      error: 'Veo video generation is currently queueing. Please follow the written steps and diagram illustrations below.'
-    });
+    console.error('Summary error:', error);
+    res.status(500).json({ error: error.message || 'Error summarizing article' });
   }
 });
 

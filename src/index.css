@@ -6,6 +6,29 @@
   }
 }
 
+/* Keyboard users: first Tab shows a link that jumps past the header. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #500000;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* The search box has its own clear button; hide the browser's duplicate. */
+input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+
 /* Text Size overrides for accessibility */
 .text-size-normal {
   font-size: 16px;

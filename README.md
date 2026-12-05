@@ -1,6 +1,20 @@
 # AgriLife Research-to-Field
 
-Texas A&M AgriLife research made practical for Texas farmers and ranchers: plain-language article summaries, a 5-day county field forecast, "What this means for my farm" guides, step-by-step techniques, and a research chatbot grounded only in the article library. English and Spanish.
+Real Texas A&M AgriLife publications, made practical for Texas farmers and ranchers: a searchable library of 600+ fact sheets, news and research records, plain-language AI summaries (labeled as drafts until a specialist reviews them), a 5-day forecast for any of Texas's 254 counties, "What this means for my farm" guides, and a chatbot that answers only from the library and cites its sources. English and Spanish.
+
+Independent student project (3rd place, Google Labs Makeathon). Not affiliated with or endorsed by Texas A&M AgriLife. See [ROADMAP.md](ROADMAP.md) for the data sources and the plan to turn this into a real product.
+
+## Where the content comes from
+
+`npm run fetch:content` ([scripts/fetch-agrilife-content.mjs](scripts/fetch-agrilife-content.mjs)) builds `public/data/library.json` from public AgriLife sources, with no API keys:
+
+| Source | What |
+|---|---|
+| AgriLife Extension (WordPress API) | Full-text fact sheets with PDFs, plus the publication catalog |
+| AgriLife Today (WordPress API) | Farm & Ranch news |
+| OAKTrust, Texas A&M Libraries (OAI-PMH) | Research records and abstracts |
+
+GitHub Actions re-runs it on every deploy and every Monday. Photos are real USDA and Wikimedia Commons images; credits are in [src/assets/photos/credits.json](src/assets/photos/credits.json). County centroids come from the US Census Gazetteer ([src/data/texas-counties.json](src/data/texas-counties.json)).
 
 **Live site:** https://aishvaryaramesh08.github.io/AgriLife-Project/
 
@@ -13,6 +27,8 @@ Texas A&M AgriLife research made practical for Texas farmers and ranchers: plain
 | Command | `npm run build:pages` | `npm run dev` |
 | AI calls | Browser → Gemini, using the **visitor's own key** | Express (`server.ts`) → Gemini, using `GEMINI_API_KEY` |
 | Key lives | Only in that visitor's browser (localStorage) | `.env` on the server (gitignored) |
+
+Every article has its own link (`#/article/<id>`), so links can be shared and the Back button works.
 
 Both modes use the same prompts in [`src/services/aiPrompts.ts`](src/services/aiPrompts.ts), so their answers follow the same grounding rules. [`src/services/aiClient.ts`](src/services/aiClient.ts) picks the mode at build time.
 
@@ -38,3 +54,4 @@ npm run dev                              # http://localhost:3000
 - `npm run build`: production build for the server (`NODE_ENV=production npm start`)
 - `npm run build:pages`: static build for GitHub Pages (relative asset paths, browser-side AI)
 - `npm run lint`: type-check
+- `npm run fetch:content`: refresh the AgriLife library (about 40 seconds; respects AgriLife's crawl delay)

@@ -19,15 +19,15 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigateAbout }) => 
             </div>
             <p className="text-xs text-stone-200 leading-relaxed font-normal">
               {language === 'es'
-                ? 'Explicaciones asistidas por IA de la investigación de Texas A&M. El contenido revisado por especialistas está marcado. Siempre consulte con su agente del condado de AgriLife Extension antes de tomar decisiones agronómicas mayores.'
-                : 'AI-assisted explanations of Texas A&M research. Reviewed content is marked. Always check with your county AgriLife Extension agent before major agronomic decisions.'}
+                ? 'Publicaciones reales de Texas A&M AgriLife, con resúmenes de IA marcados como borradores hasta que un especialista los revisa. Consulte con su agente de Extensión del condado antes de decisiones importantes.'
+                : 'Real Texas A&M AgriLife publications, with AI summaries labeled as drafts until a specialist reviews them. Check with your county AgriLife Extension agent before major decisions.'}
             </p>
             <div className="flex items-center gap-1.5 text-xs text-amber-300 font-semibold">
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               <span>
                 {language === 'es'
-                  ? 'Compromiso de rigor y no invención'
-                  : 'Strict Grounding: No Invented Rates or Data'}
+                  ? 'Cada respuesta cita su fuente'
+                  : 'Every answer cites its source'}
               </span>
             </div>
             {onNavigateAbout && (
@@ -109,7 +109,9 @@ export const Footer: React.FC<FooterProps> = ({ language, onNavigateAbout }) => 
         {/* Bottom copyright line */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-300">
           <div>
-            © {new Date().getFullYear()} Texas A&M AgriLife. {language === 'es' ? 'Todos los derechos reservados.' : 'All rights reserved.'}
+            {language === 'es'
+              ? 'Proyecto estudiantil independiente. No afiliado ni respaldado por Texas A&M AgriLife. El contenido de las publicaciones © Texas A&M AgriLife.'
+              : 'Independent student project. Not affiliated with or endorsed by Texas A&M AgriLife. Publication content © Texas A&M AgriLife.'}
           </div>
           <div className="text-stone-300 text-[11px]">
             {language === 'es'

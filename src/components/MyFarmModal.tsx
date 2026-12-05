@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Check, MapPin, Sprout, ExternalLink } from 'lucide-react';
 import { INSTITUTION_CONFIG } from '../services/researchApi';
 import { MyFarmSettings } from '../types/research';
@@ -11,19 +11,26 @@ interface MyFarmModalProps {
   language: 'en' | 'es';
 }
 
+// Must match the crop tags written by scripts/fetch-agrilife-content.mjs.
 const ALL_CROPS = [
-  "Cotton",
-  "Corn",
-  "Grain Sorghum",
-  "Beef Cattle",
-  "Pasture / Hay",
-  "Wheat",
-  "Vegetables",
-  "Pecans",
-  "Peaches",
-  "Cover Crops",
-  "Wine Grapes",
-  "Sheep / Goats"
+  'Cotton',
+  'Corn',
+  'Grain Sorghum',
+  'Wheat',
+  'Rice',
+  'Peanuts',
+  'Beef Cattle',
+  'Pasture / Hay',
+  'Sheep / Goats',
+  'Poultry',
+  'Hogs',
+  'Horses',
+  'Vegetables',
+  'Citrus',
+  'Pecans',
+  'Peaches',
+  'Wine Grapes',
+  'Cover Crops',
 ];
 
 export const MyFarmModal: React.FC<MyFarmModalProps> = ({
@@ -37,6 +44,14 @@ export const MyFarmModal: React.FC<MyFarmModalProps> = ({
   const [selectedCrops, setSelectedCrops] = useState<string[]>(
     currentSettings.crops.length > 0 ? currentSettings.crops : ['Cotton', 'Grain Sorghum']
   );
+
+  // Reopening after Cancel should show the saved settings, not unsaved edits.
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedCounty(currentSettings.county || 'Lubbock');
+      setSelectedCrops(currentSettings.crops.length > 0 ? currentSettings.crops : ['Cotton', 'Grain Sorghum']);
+    }
+  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen) return null;
 
@@ -112,20 +127,12 @@ export const MyFarmModal: React.FC<MyFarmModalProps> = ({
             <select
               id="county-select"
               value={selectedCounty}
-              onChange={(e) => {
-                const newC = e.target.value;
-                setSelectedCounty(newC);
-                // Pre-populate with county's primary crops if user switches
-                const cObj = INSTITUTION_CONFIG.counties.find((c) => c.name === newC);
-                if (cObj && cObj.primaryCrops.length > 0) {
-                  setSelectedCrops(cObj.primaryCrops);
-                }
-              }}
+              onChange={(e) => setSelectedCounty(e.target.value)}
               className="w-full min-h-[48px] px-3.5 py-2.5 bg-stone-50 border-2 border-stone-300 rounded-xl font-semibold text-stone-900 focus:border-[#500000] focus:outline-none"
             >
               {INSTITUTION_CONFIG.counties.map((c) => (
                 <option key={c.name} value={c.name}>
-                  {c.name} County ({c.region})
+                    {c.name} County ({c.region})
                 </option>
               ))}
             </select>
@@ -150,9 +157,9 @@ export const MyFarmModal: React.FC<MyFarmModalProps> = ({
           {/* Crops Selector */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-sm font-bold text-stone-900">
+              <h3 id="crops-label" className="block text-sm font-bold text-stone-900">
                 2. {language === 'es' ? '¿Qué cultiva o cría?' : 'What do you grow or raise?'}
-              </label>
+              </h3>
               <span className="text-xs text-stone-500">
                 {selectedCrops.length} {language === 'es' ? 'seleccionados' : 'selected'}
               </span>
@@ -163,13 +170,14 @@ export const MyFarmModal: React.FC<MyFarmModalProps> = ({
                 : 'Tap to check all that apply to your operation'}
             </p>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="crops-label">
               {ALL_CROPS.map((crop) => {
                 const isSelected = selectedCrops.includes(crop);
                 return (
                   <button
                     key={crop}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggleCrop(crop)}
                     className={`min-h-[48px] px-3.5 py-2.5 rounded-xl border text-left text-sm font-medium flex items-center justify-between transition-all ${
                       isSelected
@@ -197,8 +205,8 @@ export const MyFarmModal: React.FC<MyFarmModalProps> = ({
             </button>
             <p className="text-center text-xs text-stone-400 mt-2">
               {language === 'es'
-                ? 'Guardado en su dispositivo (sin contraseña). Puede cambiarlo en cualquier momento.'
-                : 'Saved securely on your device (no password required). Editable anytime.'}
+                ? 'Guardado solo en este dispositivo (sin cuenta). Puede cambiarlo cuando quiera.'
+                : 'Saved on this device only (no account needed). Change it anytime.'}
             </p>
           </div>
         </div>

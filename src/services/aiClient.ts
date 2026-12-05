@@ -18,14 +18,15 @@ import {
   ChatParams,
   FieldGuideParams,
   PhotoParams,
-  TechniqueParams,
   buildChatRequest,
   chatEmptyReply,
   buildFieldGuideRequest,
   fieldGuideFallback,
   buildPhotoRequest,
-  buildTechniqueRequest,
+  buildSummaryRequest,
+  SummaryParams,
 } from './aiPrompts';
+import type { PlainSummary } from '../types/research';
 
 export const STATIC_AI = import.meta.env.MODE === 'pages';
 export const GEMINI_KEY_URL = 'https://aistudio.google.com/apikey';
@@ -182,16 +183,21 @@ export async function verifyKey(key: string): Promise<KeyProblem | null> {
 }
 
 /* ------------------------------------------------------------------ */
-/* The four AI features                                                */
+/* AI features                                                */
 /* ------------------------------------------------------------------ */
 
 async function postJson(path: string, body: unknown): Promise<any> {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  return res.json();
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return await res.json();
+  } catch (error) {
+    // Server down or returned non-JSON: same shape as an AI failure.
+    return { error: describeKeyProblem('network'), fallback: describeKeyProblem('network') };
+  }
 }
 
 /** Returns { reply } or { error, fallback }. */
@@ -236,13 +242,21 @@ export async function analyzePhoto(
   }
 }
 
-/** Returns the technique JSON ({ sufficient_detail, summary, steps }) or { error }. */
-export async function extractTechniqueSteps(params: TechniqueParams): Promise<any> {
-  if (!STATIC_AI) return postJson('/api/gemini/technique-steps', params);
+const isSummary = (x: any): x is PlainSummary =>
+  x && ['takeaway', 'what_they_studied', 'what_found', 'what_it_means', 'things_to_watch'].every((k) => typeof x[k] === 'string');
+
+/** Returns { summary } (AI draft) or { error }. */
+export async function summarizeArticle(params: SummaryParams): Promise<{ summary?: PlainSummary; error?: string }> {
+  const bad = describeKeyProblem('other', params.language);
+  if (!STATIC_AI) {
+    const data = await postJson('/api/gemini/summary', params);
+    return isSummary(data.summary) ? { summary: data.summary } : { error: data.error || bad };
+  }
   try {
-    return JSON.parse((await generateInBrowser(buildTechniqueRequest(params))) || '{}');
+    const parsed = JSON.parse((await generateInBrowser(buildSummaryRequest(params))) || '{}');
+    return isSummary(parsed) ? { summary: parsed } : { error: bad };
   } catch (error) {
-    console.error('Technique extraction error:', error);
+    console.error('Summary error:', error);
     return { error: describeKeyProblem(classifyError(error), params.language) };
   }
 }

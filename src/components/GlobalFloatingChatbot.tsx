@@ -19,6 +19,7 @@ import {
 import { Article, TexasCounty, MyFarmSettings } from '../types/research';
 import { VoiceInputButton } from './VoiceInputButton';
 import { askChat, analyzePhoto, ensureAiReady } from '../services/aiClient';
+import { retrieveForQuestion } from '../services/researchApi';
 
 interface GlobalFloatingChatbotProps {
   currentArticle: Article | null;
@@ -40,6 +41,8 @@ interface ChatMessage {
   isPhotoUpload?: boolean;
   photoUrl?: string;
   relatedArticleId?: string;
+  /** Article id this message belongs to (null = library mode). */
+  scope?: string | null;
 }
 
 export const GlobalFloatingChatbot: React.FC<GlobalFloatingChatbotProps> = ({
@@ -58,8 +61,8 @@ export const GlobalFloatingChatbot: React.FC<GlobalFloatingChatbotProps> = ({
       role: 'assistant',
       content:
         language === 'es'
-          ? `¡Hola! Soy el asistente de investigación de Texas A&M AgriLife. Pregúnteme sobre cualquier cultivo, suelo, riego o manejo ganadero.`
-          : `Howdy! I'm your Texas A&M AgriLife research assistant. Ask me anything about Texas crops, soils, irrigation, or livestock management.`,
+          ? `¡Hola! Respondo con la biblioteca de publicaciones de Texas A&M AgriLife. Pregunte sobre cultivos, plagas, pastos o ganado.`
+          : `Howdy! I answer from the library of Texas A&M AgriLife publications. Ask about crops, pests, pastures, or livestock.`,
       contextMode: 'library',
     },
   ]);
@@ -92,8 +95,8 @@ export const GlobalFloatingChatbot: React.FC<GlobalFloatingChatbotProps> = ({
         role: 'assistant',
         content:
           language === 'es'
-            ? `Ahora enfocado en: "${currentArticle.title}". Pregúnteme sobre los hallazgos específicos, dosis, sincronización o métodos de este estudio.`
-            : `Now focused on: "${currentArticle.title}". Ask me about the specific findings, application rates, timing, or results from this study.`,
+            ? `Ahora respondo solo con: "${currentArticle.title}".`
+            : `Now answering only from: "${currentArticle.title}".`,
         contextMode: 'article',
         articleTitle: currentArticle.title,
       };
@@ -105,8 +108,8 @@ export const GlobalFloatingChatbot: React.FC<GlobalFloatingChatbotProps> = ({
         role: 'assistant',
         content:
           language === 'es'
-            ? `Ahora en modo biblioteca general. Puede consultar sobre cualquier tema de agricultura o ganadería en Texas.`
-            : `Now in general library mode. You can ask about any Texas agricultural research topic or crop.`,
+            ? `Ahora busco en toda la biblioteca de AgriLife.`
+            : `Now searching the whole AgriLife library.`,
         contextMode: 'library',
       };
       setMessages((prev) => [...prev, libraryNotice]);
@@ -124,43 +127,45 @@ export const GlobalFloatingChatbot: React.FC<GlobalFloatingChatbotProps> = ({
 
   // Suggested questions based on current context
   const getSuggestedQuestions = () => {
-    if (currentArticle && currentArticle.suggested_questions?.length) {
-      return currentArticle.suggested_questions.slice(0, 3);
+    if (currentArticle) {
+      return language === 'es'
+        ? ['¿Cuál es el punto principal?', '¿Qué debo hacer primero?', '¿Qué precauciones menciona?']
+        : ['What is the main point?', 'What should I do first?', 'What cautions does it mention?'];
     }
 
     if (language === 'es') {
       return [
-        `¿Qué recomienda la investigación para ${farmSettings.crops[0] || 'algodón'} con sequía?`,
-        `¿Cómo mejorar la salud del suelo y materia orgánica?`,
-        `¿Cuál es el mejor momento para regar en ${county.name}?`,
+        `¿Qué dice AgriLife sobre plagas de ${farmSettings.crops[0] || 'algodón'}?`,
+        '¿Cómo protejo mi ganado del gusano barrenador?',
+        '¿Qué hago con mis pastos durante la sequía?',
       ];
     }
 
     return [
-      `What does research say about drought management for ${farmSettings.crops[0] || 'cotton'}?`,
-      `How do cover crops impact soil moisture in ${county.region}?`,
-      `Optimal irrigation timing and sensor placement guidelines`,
+      `What does AgriLife say about pests in ${farmSettings.crops[0] || 'cotton'}?`,
+      'How do I protect my cattle from New World screwworm?',
+      'How should I manage pastures during drought?',
     ];
   };
 
-  // Build research library corpus for server when in general feed mode
-  const buildLibraryCorpus = () => {
-    return allArticles
-      .map(
-        (a) =>
-          `ID: ${a.id}
-TITLE: ${a.title}
-CROPS: ${a.crops.join(', ')}
-TOPICS: ${a.topics.join(', ')}
-REGIONS: ${a.texas_regions.join(', ')}
-KEY TAKEAWAY: ${a.takeaway}
-WHAT WAS STUDIED: ${a.plain_summary.what_they_studied}
-WHAT WAS FOUND: ${a.plain_summary.what_found}
-WHAT IT MEANS FOR THE FARM: ${a.plain_summary.what_it_means}
-CAUTIONS: ${a.plain_summary.things_to_watch}
-WEATHER GUIDANCE: ${a.weather_guidance?.rule || 'None specified'}`
-      )
-      .join('\n\n---\n\n');
+  // Retrieval step: search the library for this question and send only the
+  // best matches, so answers stay grounded and requests stay small.
+  const MAX_DOC_CHARS = 6000;
+  const buildLibraryCorpus = (question: string) => {
+    const docs = retrieveForQuestion(allArticles, question, 5);
+    return {
+      docs,
+      corpus: docs.length
+        ? docs
+            .map(
+              (a) => `TITLE: ${a.title}
+SOURCE: ${a.source_repository}${a.date ? `, ${a.date}` : ''}
+${a.access === 'open' ? 'FULL TEXT' : 'DESCRIPTION ONLY'}:
+${(a.access === 'open' ? a.full_text : a.description).slice(0, MAX_DOC_CHARS)}`
+            )
+            .join('\n\n---\n\n')
+        : '(no matching documents found)',
+    };
   };
 
   const handleSend = async (textToSend?: string) => {
@@ -199,7 +204,8 @@ WEATHER GUIDANCE: ${a.weather_guidance?.rule || 'None specified'}`
         const data = await analyzePhoto({
           imageBase64: base64ToSend,
           mimeType: mimeToSend,
-          availableArticles: allArticles.map((a) => ({
+          // Full-text items only: keeps the prompt small on a visitor's free key.
+          availableArticles: allArticles.filter((a) => a.access === 'open').map((a) => ({
             id: a.id,
             title: a.title,
             crops: a.crops,
@@ -244,6 +250,7 @@ WEATHER GUIDANCE: ${a.weather_guidance?.rule || 'None specified'}`
       role: 'user',
       content: query,
       contextMode: currentArticle ? 'article' : 'library',
+      scope: currentArticle?.id ?? null,
     };
     setMessages((prev) => [...prev, newMsg]);
     setInput('');
@@ -254,17 +261,26 @@ WEATHER GUIDANCE: ${a.weather_guidance?.rule || 'None specified'}`
         extensionOfficeUrl: county.extensionOfficeUrl,
         userMessage: query,
         language,
-        conversationHistory: messages
-          .filter((m) => !m.id.startsWith('welcome-') && !m.id.startsWith('article-focus-') && !m.id.startsWith('library-focus-'))
-          .slice(-6)
-          .map((m) => ({ role: m.role, content: m.content })),
+        conversationHistory: (() => {
+          // Only this context's real Q&A turns (not notices or photo scans),
+          // and the history must start with a user turn.
+          const scope = currentArticle?.id ?? null;
+          const turns = messages
+            .filter((m) => m.scope !== undefined && m.scope === scope && !m.isPhotoUpload)
+            .slice(-6);
+          while (turns.length && turns[0].role !== 'user') turns.shift();
+          return turns.map((m) => ({ role: m.role, content: m.content }));
+        })(),
       };
 
+      let retrieved: Article[] = [];
       if (currentArticle) {
-        payload.articleText = currentArticle.full_text;
+        payload.articleText = currentArticle.full_text.slice(0, 60000);
         payload.articleTitle = currentArticle.title;
       } else {
-        payload.libraryCorpus = buildLibraryCorpus();
+        const { docs, corpus } = buildLibraryCorpus(query);
+        retrieved = docs;
+        payload.libraryCorpus = corpus;
       }
 
       const data = await askChat(payload);
@@ -277,7 +293,7 @@ WEATHER GUIDANCE: ${a.weather_guidance?.rule || 'None specified'}`
 
       // Check if reply references any existing article to create an interactive link
       let matchedArticleId: string | undefined;
-      for (const art of allArticles) {
+      for (const art of retrieved) {
         if (replyText.toLowerCase().includes(art.title.toLowerCase().slice(0, 30))) {
           matchedArticleId = art.id;
           break;
@@ -293,6 +309,7 @@ WEATHER GUIDANCE: ${a.weather_guidance?.rule || 'None specified'}`
           contextMode: currentArticle ? 'article' : 'library',
           articleTitle: currentArticle?.title,
           relatedArticleId: matchedArticleId,
+          scope: data.reply ? currentArticle?.id ?? null : undefined,
         },
       ]);
     } catch (err: any) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 
 interface VoiceInputButtonProps {
@@ -16,6 +16,10 @@ export const VoiceInputButton: React.FC<VoiceInputButtonProps> = ({
 }) => {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(true);
+  const recognitionRef = useRef<any>(null);
+
+  // Release the microphone if the button unmounts mid-recording.
+  useEffect(() => () => recognitionRef.current?.abort?.(), []);
 
   useEffect(() => {
     const SpeechRecognition =
@@ -35,12 +39,15 @@ export const VoiceInputButton: React.FC<VoiceInputButtonProps> = ({
     }
 
     if (isListening) {
+      // Actually stop the microphone, not just the button state.
+      recognitionRef.current?.stop();
       setIsListening(false);
       return;
     }
 
     try {
       const recognition = new SpeechRecognition();
+      recognitionRef.current = recognition;
       recognition.lang = language === 'es' ? 'es-US' : 'en-US';
       recognition.continuous = false;
       recognition.interimResults = false;
@@ -82,6 +89,7 @@ export const VoiceInputButton: React.FC<VoiceInputButtonProps> = ({
       type="button"
       onClick={toggleListening}
       aria-label={label}
+      aria-pressed={isListening}
       title={isListening ? (language === 'es' ? 'Detener micrófono' : 'Stop microphone') : label}
       className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#500000] ${
         isListening

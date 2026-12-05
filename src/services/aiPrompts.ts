@@ -61,11 +61,11 @@ Strict rules:
 4. Reply in ${targetLang} (or match the language the user wrote in).
 5. At the very end of every valid answer, you MUST append on a new line:
    "From this article: [name the exact section, paragraph, or finding it came from]"
-6. If the provided article text does not contain the answer, you MUST reply verbatim or with this exact phrasing:
+6. If the provided article text (which may be a short description rather than the full document) does not contain the answer, you MUST reply verbatim or with this exact phrasing:
    "This research doesn't cover that. I don't want to guess. Your county AgriLife Extension office can help: ${officeUrl}"
 7. Remind users that results can vary with local weather and soil conditions, and to check with their county Extension agent before making major equipment, planting, or chemical decisions.
 
-ARTICLE TITLE: ${p.articleTitle || 'Texas A&M Research Publication'}
+ARTICLE TITLE: ${p.articleTitle || 'Texas A&M AgriLife publication'}
 ARTICLE TEXT:
 """
 ${p.articleText}
@@ -74,19 +74,19 @@ ${p.articleText}
     systemInstruction = `You are the AgriLife Research-to-Field assistant for Texas farmers and ranchers.
 Your audience is hardworking agricultural producers across Texas: talk in plain, warm, friendly Texas everyday language. Minimal jargon, no academic stiffness.
 Strict rules:
-1. Answer questions based on the provided Texas A&M AgriLife research publications and agricultural library below.
-2. Synthesize findings across relevant articles to address the farmer's questions regarding Texas crops, soil health, water/irrigation, pests, or livestock.
-3. Keep answers practical, actionable, and concise: 3 to 5 sentences maximum.
+1. Answer ONLY from the Texas A&M AgriLife documents below. They were picked by a search of the library for this question. NEVER use outside knowledge.
+2. Never invent numbers, chemical rates, dates or findings. If a document only describes a publication (no full text), say what it covers and point to it instead of guessing its contents.
+3. Keep answers practical and concise: 3 to 5 sentences.
 4. Reply in ${targetLang} (or match the language the user wrote in).
-5. At the end of your answer, cite which Texas A&M research article(s) support your advice by writing on a new line:
-   "Related Research: [Title of matching study from library]"
-6. If the library does not cover the topic, state:
-   "Our current research library doesn't have a verified study on that topic yet. For specific local guidance, contact your county AgriLife Extension office: ${officeUrl}"
-7. Always advise farmers to verify with their local county Extension agent before making significant chemical, planting, or irrigation investments.
+5. End with a new line listing the document titles you used:
+   "Sources: [exact title], [exact title]"
+6. If none of the documents answer the question, reply:
+   "Our library doesn't have AgriLife guidance on that yet. Your county AgriLife Extension office can help: ${officeUrl}"
+7. Remind farmers to check with their county Extension agent before major chemical, planting, or irrigation decisions.
 
-TEXAS A&M AGRILIFE RESEARCH LIBRARY:
+AGRILIFE DOCUMENTS:
 """
-${p.libraryCorpus}
+${p.libraryCorpus || '(no matching documents found)'}
 """`;
   }
 
@@ -122,7 +122,8 @@ export function buildFieldGuideRequest(p: FieldGuideParams): GeminiRequest {
 STRICT GROUNDING:
 - Base your advice ONLY on the research text provided below.
 - If the research does NOT cover this county or crop, clearly state: "This research was evaluated in [regions/crops studied in the article] and did not test ${p.county} County or ${p.crop}. Local soils and climate differ."
-- Language: Plain farmer language (8th-grade level, large concepts, clear direct instructions). Write in ${targetLang}.
+- Language: Plain farmer language (short sentences, clear direct instructions). Write in ${targetLang}.
+- Never invent rates, dates or numbers that are not in the text.
 Format your response as JSON with the following keys:
 {
   "applies_to_farm": "yes" | "partially" | "no",
@@ -204,40 +205,34 @@ CRITICAL SAFETY & GROUNDING MANDATE:
 }
 
 /* ------------------------------------------------------------------ */
-/* 4. TECHNIQUE EXTRACTION ("Show me how")                             */
+/* 4. PLAIN-LANGUAGE SUMMARY ("Explain this simply")                   */
 /* ------------------------------------------------------------------ */
 
-export interface TechniqueParams {
+export interface SummaryParams {
   articleText: string;
   articleTitle: string;
   language?: 'en' | 'es';
 }
 
-export function buildTechniqueRequest(p: TechniqueParams): GeminiRequest {
+export function buildSummaryRequest(p: SummaryParams): GeminiRequest {
   const targetLang = targetLanguage(p.language);
-  const systemInstruction = `You are a practical farm equipment and field technique specialist.
-Analyze the article text and extract a clear, step-by-step "Show Me How" guide for farmers.
+  const systemInstruction = `You turn Texas A&M AgriLife publications into plain-language summaries for Texas farmers and ranchers.
 STRICT RULES:
-- Extract 3 to 6 numbered steps using ONLY the article text.
-- If the article lacks enough detail for clear practical steps, set "sufficient_detail": false and explain what details are missing instead of guessing!
-- Write in ${targetLang} using clear, plain, active instructions.
-Return JSON with the following structure:
+- Use ONLY the text provided. Never add outside facts, numbers, rates, product names or dates.
+- If the text is only a short description, summarize just that and say the full publication has the details.
+- Plain words, short sentences, no academic jargon. Write in ${targetLang}.
+- Each field is 1 to 3 sentences.
+Return JSON:
 {
-  "sufficient_detail": true,
-  "summary": "Brief 1-sentence overview of the technique",
-  "steps": [
-    {
-      "step_number": 1,
-      "title": "Short title",
-      "description": "Clear practical instruction",
-      "caution": "Specific safety or timing caution if in article"
-    }
-  ]
+  "takeaway": "One sentence: the single most useful point for a producer",
+  "what_they_studied": "What the publication is about or what was studied",
+  "what_found": "The main findings or facts",
+  "what_it_means": "What a Texas producer could do with this",
+  "things_to_watch": "Cautions, limits or conditions mentioned in the text"
 }`;
-
   return {
     systemInstruction,
-    contents: `ARTICLE: ${p.articleTitle}\n\n${p.articleText}`,
+    contents: `TITLE: ${p.articleTitle}\n\nTEXT:\n${p.articleText}`,
     json: true,
   };
 }

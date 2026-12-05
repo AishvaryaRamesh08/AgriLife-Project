@@ -20,11 +20,15 @@ import {
   Users,
   Volume2,
 } from 'lucide-react';
-import heroImg from '../assets/images/hero_texas_agriculture_1794072805147.jpg';
+import { PHOTOS, PHOTO_CREDITS } from '../services/photos';
+import { LibraryFile } from '../types/research';
+
+const heroImg = PHOTOS.sorghum;
 
 interface AboutPageProps {
   language: 'en' | 'es';
   lowDataMode: boolean;
+  library: LibraryFile | null;
   onBrowseResearch: () => void;
   onOpenChat: () => void;
 }
@@ -70,78 +74,14 @@ const COPY = {
     s3: {
       label: 'Proposed solution',
       title: 'Plain-language guidance for every county and crop',
-      body: 'AgriLife Research-to-Field is a mobile-first website that turns Texas A&M research into plain-language, county- and crop-specific guidance. Farmers can read it, listen to it, see it, or ask about it in English or Spanish. Every answer comes from the research itself, and a specialist reviews it before it goes out.',
+      body: 'AgriLife Research-to-Field is a mobile-first website that turns Texas A&M research into plain-language, county- and crop-specific guidance. Farmers can read it, listen to it, see it, or ask about it in English or Spanish. Every answer comes from real AgriLife publications, and AI summaries stay labeled as drafts until a specialist reviews them.',
       modes: [
         { name: 'Read', text: 'Plain-language summaries' },
         { name: 'Listen', text: 'Audio explainers' },
         { name: 'See', text: 'Diagrams and step illustrations' },
         { name: 'Ask', text: 'Answers from the research only' },
       ],
-      badges: ['English & Spanish', 'Reviewed by a specialist'],
-    },
-    s4: {
-      label: 'Google Labs tools',
-      title: 'Built with Google Labs',
-      tools: [
-        {
-          name: 'NotebookLM',
-          text: 'Turns research papers into plain-language audio explainers farmers can listen to on the go, tied to the source.',
-        },
-        {
-          name: 'Opal',
-          text: 'Builds field guides tailored to each county and crop, such as “sorghum drought tips for Lubbock County.”',
-        },
-        {
-          name: 'Whisk',
-          text: 'Creates clear visuals, such as planting diagrams and step-by-step technique illustrations.',
-        },
-        {
-          name: 'Google AI Studio',
-          text: 'Hosts the website, with a grounded chatbot, voice input, Spanish translation, and live weather.',
-        },
-      ],
-    },
-    s5: {
-      label: 'Impact',
-      title: 'What changes when research is put to use',
-      items: [
-        {
-          value: '230,662',
-          headline: 'farms reached with research they can use in minutes, not hours',
-          detail: 'A 30-page paper becomes a 2-minute listen.',
-        },
-        {
-          value: '39,907',
-          headline: 'Hispanic producers served in Spanish, the most of any state',
-          evidence: 'Texas had more Hispanic producers than any other state.',
-          source: 'USDA',
-        },
-        {
-          value: '250',
-          headline: 'Extension offices across 254 counties get a force multiplier',
-          evidence: 'AgriLife Extension’s 250 county offices serve all 254 counties, and agents no longer have to rewrite every study.',
-          source: 'Texas A&M',
-        },
-        {
-          value: '59.9',
-          headline: 'is the average farmer age',
-          detail: 'Audio and large-text formats fit how farmers actually work.',
-          evidence: 'The average age of a Texas farmer is 59.9.',
-          source: 'Texas Farm Bureau',
-        },
-        {
-          value: '$32.2B',
-          headline: 'in Texas agriculture benefits when research is put to use',
-          evidence: 'Texas agricultural products were valued at $32.2 billion.',
-          source: 'USDA',
-        },
-      ],
-      outcomes: [
-        { who: 'Farmers', text: 'get research faster, in formats that fit their day.' },
-        { who: 'Agents', text: 'save time.' },
-        { who: 'Researchers', text: 'see their work used.' },
-        { who: 'Texas', text: 'gets more value from its research.' },
-      ],
+      badges: ['English & Spanish', 'AI drafts labeled until reviewed'],
     },
   },
 
@@ -178,78 +118,14 @@ const COPY = {
     s3: {
       label: 'Solución propuesta',
       title: 'Orientación sencilla para cada condado y cultivo',
-      body: 'AgriLife Research-to-Field es un sitio web pensado primero para el celular que convierte la investigación de Texas A&M en orientación sencilla y específica para cada condado y cultivo. Los agricultores pueden leerla, escucharla, verla o hacer preguntas sobre ella en inglés o en español. Cada respuesta proviene de la propia investigación, y un especialista la revisa antes de publicarla.',
+      body: 'AgriLife Research-to-Field es un sitio web pensado primero para el celular que convierte la investigación de Texas A&M en orientación sencilla y específica para cada condado y cultivo. Los agricultores pueden leerla, escucharla, verla o hacer preguntas sobre ella en inglés o en español. Cada respuesta proviene de publicaciones reales de AgriLife, y los resúmenes de IA se marcan como borradores hasta que un especialista los revisa.',
       modes: [
         { name: 'Leer', text: 'Resúmenes en lenguaje sencillo' },
         { name: 'Escuchar', text: 'Explicaciones en audio' },
         { name: 'Ver', text: 'Diagramas e ilustraciones paso a paso' },
         { name: 'Preguntar', text: 'Respuestas solo de la investigación' },
       ],
-      badges: ['Inglés y español', 'Revisado por un especialista'],
-    },
-    s4: {
-      label: 'Herramientas de Google Labs',
-      title: 'Hecho con Google Labs',
-      tools: [
-        {
-          name: 'NotebookLM',
-          text: 'Convierte artículos de investigación en explicaciones en audio, en lenguaje sencillo, que los agricultores pueden escuchar donde estén, vinculadas a la fuente.',
-        },
-        {
-          name: 'Opal',
-          text: 'Crea guías de campo adaptadas a cada condado y cultivo, como “consejos de sequía para sorgo en el condado de Lubbock”.',
-        },
-        {
-          name: 'Whisk',
-          text: 'Crea elementos visuales claros, como diagramas de siembra e ilustraciones de técnicas paso a paso.',
-        },
-        {
-          name: 'Google AI Studio',
-          text: 'Aloja el sitio web, con un chatbot basado en la investigación, entrada por voz, traducción al español y clima en vivo.',
-        },
-      ],
-    },
-    s5: {
-      label: 'Impacto',
-      title: 'Lo que cambia cuando la investigación se pone en práctica',
-      items: [
-        {
-          value: '230,662',
-          headline: 'granjas reciben investigación que pueden usar en minutos, no en horas',
-          detail: 'Un artículo de 30 páginas se convierte en 2 minutos de audio.',
-        },
-        {
-          value: '39,907',
-          headline: 'productores hispanos atendidos en español, la mayor cifra de cualquier estado',
-          evidence: 'Texas tenía más productores hispanos que cualquier otro estado.',
-          source: 'USDA',
-        },
-        {
-          value: '250',
-          headline: 'oficinas de Extensión en 254 condados multiplican su alcance',
-          evidence: 'Las 250 oficinas de condado de AgriLife Extension atienden los 254 condados, y los agentes ya no tienen que reescribir cada estudio.',
-          source: 'Texas A&M',
-        },
-        {
-          value: '59.9',
-          headline: 'años es la edad promedio del agricultor',
-          detail: 'Los formatos de audio y letra grande se ajustan a cómo trabajan realmente los agricultores.',
-          evidence: 'La edad promedio de un agricultor de Texas es de 59.9 años.',
-          source: 'Texas Farm Bureau',
-        },
-        {
-          value: '$32.2B',
-          headline: 'de la agricultura de Texas se benefician cuando la investigación se pone en práctica',
-          evidence: 'Los productos agrícolas de Texas se valoraron en $32.2 mil millones.',
-          source: 'USDA',
-        },
-      ],
-      outcomes: [
-        { who: 'Los agricultores', text: 'reciben la investigación más rápido, en formatos que se ajustan a su día.' },
-        { who: 'Los agentes', text: 'ahorran tiempo.' },
-        { who: 'Los investigadores', text: 'ven su trabajo en uso.' },
-        { who: 'Texas', text: 'obtiene más valor de su investigación.' },
-      ],
+      badges: ['Inglés y español', 'Borradores de IA marcados'],
     },
   },
 } as const;
@@ -258,7 +134,6 @@ const AUDIENCE_ICONS: Icon[] = [Tractor, GraduationCap, Users];
 const BARRIER_ICONS: Icon[] = [FileText, Clock, Lock];
 const MODE_ICONS: Icon[] = [BookOpen, Volume2, Eye, MessageCircleQuestion];
 const BADGE_ICONS: Icon[] = [Languages, ShieldCheck];
-const TOOL_ICONS: Icon[] = [AudioLines, Compass, Palette, Sparkles];
 
 /* ------------------------------------------------------------------ */
 
@@ -294,7 +169,7 @@ const SourceNote: React.FC<{ evidence: string; source: string; sourceLabel: stri
   </p>
 );
 
-export const AboutPage: React.FC<AboutPageProps> = ({ language, lowDataMode, onBrowseResearch, onOpenChat }) => {
+export const AboutPage: React.FC<AboutPageProps> = ({ language, lowDataMode, library, onBrowseResearch, onOpenChat }) => {
   const t = COPY[language as Lang];
 
   return (
@@ -462,65 +337,71 @@ export const AboutPage: React.FC<AboutPageProps> = ({ language, lowDataMode, onB
         </div>
       </section>
 
-      {/* 04 · Google Labs tools */}
-      <section
-        aria-labelledby="about-s4"
-        className="card-surface bg-white border border-stone-200 rounded-2xl p-5 sm:p-7 shadow-xs"
-      >
-        <SectionHeading index="04" label={t.s4.label} title={t.s4.title} id="about-s4" />
-        <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-          {t.s4.tools.map((tool, i) => {
-            const Icon = TOOL_ICONS[i];
-            return (
-              <li key={tool.name} className="rounded-xl border border-stone-200 p-5 flex flex-col gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-lg bg-[#500000]/10 text-[#500000] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="text-base font-extrabold text-stone-900">{tool.name}</h3>
-                </div>
-                <p className="text-sm text-stone-700 leading-relaxed">{tool.text}</p>
-              </li>
-            );
-          })}
+      {/* Where the data comes from */}
+      <section aria-labelledby="data-sources" className="card-surface rounded-2xl border border-stone-200 bg-white p-5 sm:p-7 space-y-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#500000]">{language === 'es' ? 'Datos' : 'Data'}</p>
+        <h2 id="data-sources" className="text-2xl font-extrabold text-stone-900">
+          {language === 'es' ? 'De dónde viene la información' : 'Where the content comes from'}
+        </h2>
+        <p className="text-sm text-stone-700 leading-relaxed">
+          {language === 'es'
+            ? 'Todo el contenido son publicaciones reales y públicas de Texas A&M AgriLife, descargadas cada semana de sus fuentes abiertas. Cada artículo enlaza al original.'
+            : 'Every item is a real, public Texas A&M AgriLife publication, pulled weekly from AgriLife’s open sources. Each one links back to the original.'}
+        </p>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {[
+            { key: 'factsheets', en: 'AgriLife Extension fact sheets (full text + PDF)', es: 'Hojas informativas de AgriLife Extension (texto completo + PDF)', url: 'https://agrilifeextension.tamu.edu/' },
+            { key: 'news', en: 'AgriLife Today Farm & Ranch news', es: 'Noticias de AgriLife Today (Granja y Rancho)', url: 'https://agrilifetoday.tamu.edu/' },
+            { key: 'catalog', en: 'AgriLife Extension publication catalog', es: 'Catálogo de publicaciones de Extensión', url: 'https://agrilifelearn.tamu.edu/' },
+            { key: 'oaktrust', en: 'OAKTrust research records (Texas A&M Libraries)', es: 'Registros de OAKTrust (Bibliotecas de Texas A&M)', url: 'https://oaktrust.library.tamu.edu/' },
+          ].map((src) => (
+            <li key={src.key} className="rounded-xl bg-stone-50 border border-stone-200 p-4">
+              <p className="text-2xl font-extrabold text-[#500000] tabular-nums">{library ? library.counts[src.key] ?? 0 : '—'}</p>
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-stone-800 underline underline-offset-2">
+                {src[language]}
+              </a>
+            </li>
+          ))}
         </ul>
+        {library && (
+          <p className="text-xs text-stone-500">
+            {language === 'es' ? 'Última actualización: ' : 'Last updated: '}
+            {new Date(library.generated_at).toLocaleString(language === 'es' ? 'es-US' : 'en-US')}
+          </p>
+        )}
+        <p className="text-xs text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
+          {language === 'es'
+            ? 'Proyecto estudiantil independiente (3.er lugar, Google Labs Makeathon). No está afiliado ni respaldado por Texas A&M AgriLife. El contenido de AgriLife pertenece a Texas A&M AgriLife y se muestra con atribución.'
+            : 'Independent student project (3rd place, Google Labs Makeathon). Not affiliated with or endorsed by Texas A&M AgriLife. AgriLife content belongs to Texas A&M AgriLife and is shown with attribution.'}
+        </p>
       </section>
 
-      {/* 05 · Impact */}
-      <section
-        aria-labelledby="about-s5"
-        className="card-surface bg-white border border-stone-200 rounded-2xl p-5 sm:p-7 shadow-xs"
-      >
-        <SectionHeading index="05" label={t.s5.label} title={t.s5.title} id="about-s5" />
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {t.s5.items.map((item) => (
-            <li key={item.value} className="rounded-xl border border-stone-200 bg-stone-50 p-5 flex flex-col gap-2">
-              <p className="text-4xl font-black tracking-tight text-[#500000] tabular-nums leading-none">
-                {item.value}
-              </p>
-              <p className="text-base font-bold text-stone-900 leading-snug">{item.headline}</p>
-              {'detail' in item && item.detail && (
-                <p className="text-sm text-stone-700 leading-relaxed">{item.detail}</p>
-              )}
-              {'evidence' in item && item.evidence && (
-                <div className="mt-auto pt-2 border-t border-stone-200">
-                  <SourceNote evidence={item.evidence} source={item.source} sourceLabel={t.source} />
-                </div>
+      {/* Photo credits */}
+      <section aria-labelledby="photo-credits" className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-7">
+        <h2 id="photo-credits" className="text-base font-extrabold text-stone-900 mb-2">
+          {language === 'es' ? 'Créditos de fotos' : 'Photo credits'}
+        </h2>
+        <p className="text-xs text-stone-600 mb-3">
+          {language === 'es'
+            ? 'Fotos reales de Wikimedia Commons, en su mayoría del USDA en granjas de Texas. Se usan como ilustración por tema.'
+            : 'Real photographs from Wikimedia Commons, mostly USDA photos taken on Texas farms. Used as topic illustrations.'}
+        </p>
+        <ul className="text-[11px] text-stone-600 space-y-1">
+          {Object.entries(PHOTO_CREDITS).map(([key, c]) => (
+            <li key={key}>
+              <a href={c.source} target="_blank" rel="noopener noreferrer" className="underline">
+                {c.title.replace(/\.(jpe?g|tiff?|png)$/i, '')}
+              </a>{' '}
+              · {c.author} ·{' '}
+              {c.license_url ? (
+                <a href={c.license_url} target="_blank" rel="noopener noreferrer" className="underline">
+                  {c.license}
+                </a>
+              ) : (
+                c.license
               )}
             </li>
           ))}
-
-          {/* Outcomes fill the last grid cell */}
-          <li className="rounded-xl bg-[#500000] text-white p-5 flex flex-col justify-center gap-2.5">
-            {t.s5.outcomes.map((o) => (
-              <p key={o.who} className="flex items-start gap-2 text-sm leading-snug">
-                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-amber-300" aria-hidden="true" />
-                <span>
-                  <strong className="font-extrabold">{o.who}</strong> {o.text}
-                </span>
-              </p>
-            ))}
-          </li>
         </ul>
       </section>
 

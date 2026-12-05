@@ -64,17 +64,12 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
         setForecast(days);
       }
     } catch (err: any) {
-      console.warn("Weather fetch failed, using realistic seasonal baseline:", err);
-      // Realistic West/Central Texas seasonal weather fallback
-      setCurrentTemp(78);
-      setCurrentWind(14);
-      setForecast([
-        { date: 'Today', dayName: language === 'es' ? 'Hoy' : 'Today', tempMax: 82, tempMin: 58, rainProb: 10, windSpeed: 14, weatherCode: 1 },
-        { date: 'Day2', dayName: language === 'es' ? 'Mar' : 'Tue', tempMax: 84, tempMin: 60, rainProb: 20, windSpeed: 16, weatherCode: 2 },
-        { date: 'Day3', dayName: language === 'es' ? 'Mié' : 'Wed', tempMax: 81, tempMin: 55, rainProb: 45, windSpeed: 18, weatherCode: 61 },
-        { date: 'Day4', dayName: language === 'es' ? 'Jue' : 'Thu', tempMax: 76, tempMin: 52, rainProb: 15, windSpeed: 12, weatherCode: 1 },
-        { date: 'Day5', dayName: language === 'es' ? 'Vie' : 'Fri', tempMax: 79, tempMin: 54, rainProb: 5, windSpeed: 11, weatherCode: 0 },
-      ]);
+      // Never show made-up numbers: a farmer could act on them.
+      console.warn('Weather fetch failed:', err);
+      setError(language === 'es' ? 'No se pudo cargar el pronóstico.' : "Couldn't load the forecast.");
+      setForecast([]);
+      setCurrentTemp(null);
+      setCurrentWind(null);
     } finally {
       setLoading(false);
     }
@@ -82,7 +77,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
 
   useEffect(() => {
     fetchWeather();
-  }, [county.name, language]);
+  }, [county.name, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getWeatherIcon = (code: number) => {
     if (lowDataMode) return null;
@@ -101,7 +96,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">
-              {county.name} County Weather
+              {language === 'es' ? `Clima del condado ${county.name}` : `${county.name} County Weather`}
             </h2>
             <span className="text-xs text-stone-500 font-medium">
               ({county.region})
@@ -119,7 +114,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
             type="button"
             onClick={fetchWeather}
             title={language === 'es' ? 'Actualizar pronóstico' : 'Refresh forecast'}
-            aria-label="Refresh forecast"
+            aria-label={language === 'es' ? 'Actualizar pronóstico' : 'Refresh forecast'}
             className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-200 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -134,7 +129,14 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
         </div>
       </div>
 
-      {loading && forecast.length === 0 ? (
+      {error && !loading ? (
+        <div className="py-6 text-center text-sm text-stone-600 space-y-2" role="alert">
+          <p>{error}</p>
+          <button type="button" onClick={fetchWeather} className="font-bold text-[#500000] underline">
+            {language === 'es' ? 'Reintentar' : 'Try again'}
+          </button>
+        </div>
+      ) : loading && forecast.length === 0 ? (
         <div className="py-6 text-center text-sm text-stone-500">
           {language === 'es' ? 'Cargando clima local...' : 'Loading local field weather...'}
         </div>
@@ -207,11 +209,11 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({
                 <div className="mt-1.5 flex items-center justify-center gap-1 text-xs text-blue-700 font-medium">
                   {!lowDataMode && <CloudRain className="w-3 h-3 text-blue-500" aria-hidden="true" />}
                   <span className="tabular-nums">{day.rainProb}%</span>
-                  <span className="text-[10px] text-stone-400">rain</span>
+                  <span className="text-[10px] text-stone-500">{language === 'es' ? 'lluvia' : 'rain'}</span>
                 </div>
 
                 <div className="text-[11px] text-stone-500 mt-0.5 tabular-nums">
-                  {day.windSpeed} mph wind
+                  {day.windSpeed} mph {language === 'es' ? 'viento' : 'wind'}
                 </div>
               </div>
             ))}

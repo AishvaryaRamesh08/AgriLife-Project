@@ -4,14 +4,9 @@ import {
   Sliders,
   Eye,
   WifiOff,
-  ShieldCheck,
-  ChevronDown,
-  Building2,
   MapPin,
-  ExternalLink,
   KeyRound,
 } from 'lucide-react';
-import { INSTITUTION_CONFIG } from '../services/researchApi';
 import { STATIC_AI, hasKey, openKeyDialog, subscribeKey } from '../services/aiClient';
 import { MyFarmSettings } from '../types/research';
 
@@ -24,13 +19,10 @@ interface HeaderProps {
   onToggleHighContrast: () => void;
   lowDataMode: boolean;
   onToggleLowDataMode: () => void;
-  reviewerMode: boolean;
-  onToggleReviewerMode: () => void;
   farmSettings: MyFarmSettings;
   onOpenFarmSettings: () => void;
-  currentView: 'feed' | 'article' | 'researcher-dashboard' | 'about';
+  currentView: 'feed' | 'article' | 'about';
   onNavigateFeed: () => void;
-  onNavigateDashboard: () => void;
   onNavigateAbout: () => void;
 }
 
@@ -43,20 +35,14 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleHighContrast,
   lowDataMode,
   onToggleLowDataMode,
-  reviewerMode,
-  onToggleReviewerMode,
   farmSettings,
   onOpenFarmSettings,
   currentView,
   onNavigateFeed,
-  onNavigateDashboard,
   onNavigateAbout,
 }) => {
-  const [showUniDropdown, setShowUniDropdown] = useState(false);
   const [showControlsDrawer, setShowControlsDrawer] = useState(false);
   const aiKeySaved = useSyncExternalStore(subscribeKey, hasKey, () => false);
-
-  const selectedUni = INSTITUTION_CONFIG.universities[0];
 
   const getTextSizeLabel = () => {
     if (textSize === 'normal') return 'A';
@@ -96,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({
                 currentView === 'feed' ? 'border-white text-white' : 'border-transparent text-stone-200'
               }`}
             >
-              {language === 'es' ? 'Artículos y Feed' : 'Research Feed'}
+              {language === 'es' ? 'Biblioteca' : 'Library'}
             </button>
             <button
               type="button"
@@ -119,74 +105,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <strong className="text-white">{farmSettings.county} Co.</strong>
               </span>
             </button>
-            <a
-              href={INSTITUTION_CONFIG.extensionDirectoryUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-white transition-colors text-stone-200 inline-flex items-center gap-1"
-            >
-              <span>{language === 'es' ? 'Directorio de Extensión' : 'County Directory'}</span>
-              <ExternalLink className="w-3.5 h-3.5 text-stone-300" />
-            </a>
-            {reviewerMode && (
-              <button
-                type="button"
-                onClick={onNavigateDashboard}
-                className={`hover:text-white transition-colors pb-1 border-b-2 text-amber-300 ${
-                  currentView === 'researcher-dashboard'
-                    ? 'border-amber-300 font-bold'
-                    : 'border-transparent'
-                }`}
-              >
-                {language === 'es' ? 'Panel de Investigador' : 'Researcher Dashboard'}
-              </button>
-            )}
           </nav>
 
           {/* Primary Quick Controls */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* University Switcher (hidden on phones: only one university is active so far) */}
-            <div className="relative hidden sm:block">
-              <button
-                type="button"
-                onClick={() => setShowUniDropdown(!showUniDropdown)}
-                className="min-h-[44px] px-3 py-1.5 rounded-lg bg-[#3b0000] hover:bg-[#2b0000] text-xs font-bold text-white flex items-center gap-1.5 border border-white/20 transition-colors"
-                title="Land-Grant University Switcher"
-              >
-                <Building2 className="w-4 h-4 text-stone-300" aria-hidden="true" />
-                <span className="hidden sm:inline">TAMU AgriLife</span>
-                <ChevronDown className="w-3.5 h-3.5 text-stone-300" aria-hidden="true" />
-              </button>
-
-              {showUniDropdown && (
-                <div className="absolute right-0 mt-2 w-64 bg-white text-stone-900 rounded-xl shadow-2xl border border-stone-200 py-2 z-50 animate-in fade-in">
-                  <div className="px-3 py-1.5 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
-                    {language === 'es' ? 'Universidad Land-Grant' : 'Land-Grant Institution'}
-                  </div>
-                  {INSTITUTION_CONFIG.universities.map((uni) => (
-                    <button
-                      key={uni.id}
-                      type="button"
-                      disabled={!uni.active}
-                      onClick={() => setShowUniDropdown(false)}
-                      className={`w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between ${
-                        uni.active
-                          ? 'bg-[#500000]/10 text-[#500000] font-bold'
-                          : 'text-stone-400 cursor-not-allowed hover:bg-stone-50'
-                      }`}
-                    >
-                      <span>{uni.name}</span>
-                      {uni.status && (
-                        <span className="text-[10px] bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded font-normal">
-                          {uni.status}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
             {/* Language Toggle */}
             <button
               type="button"
@@ -203,9 +125,10 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setShowControlsDrawer(!showControlsDrawer)}
-              aria-label="Display & Accessibility Controls"
+              aria-label={language === 'es' ? 'Ajustes de pantalla' : 'Display settings'}
+              aria-expanded={showControlsDrawer}
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-[#3b0000] hover:bg-[#2b0000] border border-white/20 text-white transition-colors"
-              title="Controls (Text size, contrast, low data, reviewer)"
+              title="Text size, contrast, low data, AI key"
             >
               <Sliders className="w-4 h-4" />
             </button>
@@ -259,21 +182,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <span>{language === 'es' ? 'Bajo Consumo de Datos' : 'Low-Data Mode'}</span>
               </button>
 
-              {/* Reviewer Mode */}
-              <button
-                type="button"
-                onClick={onToggleReviewerMode}
-                className={`min-h-[38px] px-3 rounded-md font-bold flex items-center gap-1.5 transition-colors ${
-                  reviewerMode
-                    ? 'bg-emerald-400 text-stone-950 font-black'
-                    : 'bg-white/10 hover:bg-white/20 text-white'
-                }`}
-                title="Specialist Reviewer Mode"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{language === 'es' ? 'Modo Revisor' : 'Reviewer Mode'}</span>
-              </button>
-
               {/* Gemini key (static GitHub Pages build only) */}
               {STATIC_AI && (
                 <button
@@ -317,16 +225,6 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 {language === 'es' ? 'Acerca del proyecto' : 'About the project'}
               </button>
-
-              {reviewerMode && (
-                <button
-                  type="button"
-                  onClick={onNavigateDashboard}
-                  className="text-stone-200 underline font-semibold py-1"
-                >
-                  {language === 'es' ? 'Panel de Investigador' : 'Researcher Dashboard'}
-                </button>
-              )}
             </div>
           </div>
         )}

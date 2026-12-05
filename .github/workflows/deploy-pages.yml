@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Weekly refresh of the AgriLife library (Mondays 11:00 UTC = 5-6 AM Texas).
+  schedule:
+    - cron: '0 11 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +28,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Pull the latest AgriLife content. If a source is down, the script keeps
+      # that source's items from the committed public/data/library.json.
+      - run: npm run fetch:content
+        continue-on-error: true
       # Static build: AI features call Gemini from the browser with the
       # visitor's own key. No API key is (or should be) used here.
       - run: npm run build:pages
